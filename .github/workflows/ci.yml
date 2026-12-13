@@ -1,4 +1,4 @@
-name: Employee Salary CI
+
 
 #They are two separate triggers. You can use either one alone or combine them. 
 # or 
@@ -8,10 +8,12 @@ name: Employee Salary CI
 #     branches: [main]
 # for triggering the workflow on pull requests to the main branch.
 
-# push runs the workflow whenever code is pushed to GitHub.
-# pull_request runs it when a pull request is opened or updated.
 
 
+name: Employee Salary CI-CD
+
+# push: runs on every push (tests on all branches, deploy only on main)
+# pull_request: runs tests when a PR is opened or updated
 on:
   push:
   pull_request:
@@ -19,7 +21,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -29,20 +30,53 @@ jobs:
         with:
           python-version: "3.11"
 
-
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
       - name: Run unit tests
         run: python -m pytest
 
+  deploy-dev:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      BUNDLE_VAR_cluster_id: ${{ secrets.DATABRICKS_CLUSTER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t dev
+      - run: databricks bundle run emp_avg_salary -t dev
 
+  deploy-stage:
+    needs: deploy-dev
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: stage
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      BUNDLE_VAR_cluster_id: ${{ secrets.DATABRICKS_CLUSTER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t stage
+      - run: databricks bundle run emp_avg_salary -t stage
 
-
-# What happens overall
-# When you push code or open/update a pull request, GitHub:
-# 1. Starts an Ubuntu machine.
-# 2. Downloads your repository.
-# 3. Sets up Python 3.12.
-# 4. Installs pytest.
-# 5. Runs the tests and reports whether they passed
+  deploy-prod:
+    needs: deploy-stage
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      BUNDLE_VAR_cluster_id: ${{ secrets.DATABRICKS_CLUSTER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t prod
+      - run: databricks bundle run emp_avg_salary -t prod

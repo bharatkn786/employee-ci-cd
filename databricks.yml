@@ -1,0 +1,36 @@
+bundle:
+  name: emp-avg-salary
+
+variables:
+  catalog:
+    default: employee_dev
+  cluster_id:
+    description: ID of emp-dev-cluster (passed in from GitHub secret)
+
+targets:
+  dev:
+    default: true
+    variables:
+      catalog: employee_dev
+  stage:
+    variables:
+      catalog: employee_stage
+  prod:
+    variables:
+      catalog: employee_prod
+
+resources:
+  jobs:
+    emp_avg_salary:
+      name: emp-avg-salary-${bundle.target}
+      tags:
+        project: emp
+        env: ${bundle.target}
+      tasks:
+        - task_key: run
+          existing_cluster_id: ${var.cluster_id}
+          spark_python_task:
+            python_file: src/run_avg_salary.py
+            parameters:
+              - ${var.catalog}
+              - ${workspace.file_path}/data/employees.csv
