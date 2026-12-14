@@ -1,7 +1,8 @@
 import sys
 
 from pyspark.sql import SparkSession
-from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType
+from pyspark.sql.types import DoubleType, LongType, StringType, StructField, StructType
+
 from employee_salary import average_salary
 
 catalog, csv_path = sys.argv[1], sys.argv[2]
