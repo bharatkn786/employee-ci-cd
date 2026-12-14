@@ -15,7 +15,11 @@ schema = StructType([
 ])
 
 df = spark.read.csv(csv_path, header=True, schema=schema)
-df.write.mode("overwrite").saveAsTable(f"{catalog}.hr.employees")
+(
+    df.write.mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(f"{catalog}.hr.employees")
+)
 
 salaries = [r["salary"] for r in spark.table(f"{catalog}.hr.employees").collect()]
 print(f"{catalog}: average salary = {average_salary(salaries):.2f}")
