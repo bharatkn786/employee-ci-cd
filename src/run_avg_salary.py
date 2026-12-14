@@ -1,12 +1,19 @@
 import sys
 
 from pyspark.sql import SparkSession
+from pyspark.sql.types import StructType, StructField, LongType, StringType, DoubleType
 from employee_salary import average_salary
 
 catalog, csv_path = sys.argv[1], sys.argv[2]
 spark = SparkSession.builder.getOrCreate()
 
-df = spark.read.csv(csv_path, header=True, inferSchema=True)
+schema = StructType([
+    StructField("employee_id", LongType()),
+    StructField("department", StringType()),
+    StructField("salary", DoubleType()),
+])
+
+df = spark.read.csv(csv_path, header=True, schema=schema)
 df.write.mode("overwrite").saveAsTable(f"{catalog}.hr.employees")
 
 salaries = [r["salary"] for r in spark.table(f"{catalog}.hr.employees").collect()]
