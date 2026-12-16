@@ -29,7 +29,15 @@ jobs:
         run: ruff check .
 
       - name: Run unit tests with coverage
-        run: python -m pytest --cov=src
+        run: python -m pytest -v --cov=src --junitxml=reports/junit.xml
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: reports/junit.xml
+          retention-days: 7
 
   deploy-dev:
     needs: test
